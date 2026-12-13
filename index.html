@@ -104,10 +104,13 @@ function empLogin(){
   const id=$('eid').value.trim(),pin=$('pin').value;
   call('empLogin',id,pin).then(r=>{
     EMP={id:r.id,pin:pin};$('msg').style.display='none';
+    try{localStorage.setItem('taz_emp',JSON.stringify({id:r.id,pin:pin}))}catch(x){}
     $('elogin').style.display='none';$('emp').style.display='block';show(r);
-  }).catch(fail)}
+  }).catch(e=>{
+    if(/Wrong ID or PIN/.test(e.message||'')){try{localStorage.removeItem('taz_emp')}catch(x){};$('pin').value=''}
+    $('elogin').style.display='block';fail(e)})}
 function logout(){
-  EMP=null;$('pin').value='';$('msg').style.display='none';
+  EMP=null;$('pin').value='';$('msg').style.display='none';try{localStorage.removeItem('taz_emp')}catch(x){}
   $('emp').style.display='none';$('elogin').style.display='block'}
 function show(r){
   const inn=!!r.inT,out=!!r.outT;
@@ -148,6 +151,12 @@ function slider(el,onDone){
 }
 slider($('slin'),()=>doPunch('in'));
 slider($('slout'),()=>doPunch('out'));
+
+// stay logged in on this device until Logout is pressed
+(function(){let s=null;try{s=JSON.parse(localStorage.getItem('taz_emp')||'null')}catch(x){}
+  if(!s||!s.id||!s.pin)return;
+  $('eid').value=s.id;$('pin').value=s.pin;$('elogin').style.display='none';say('Logging in...');empLogin();
+})();
 
 // ---------- admin ----------
 function adminLogin(){APIN=$('apin').value;call('adminLogin',APIN).then(()=>{$('admin').style.display='block';$('alogin').style.display='none';load()}).catch(e=>{APIN='';fail(e)})}
